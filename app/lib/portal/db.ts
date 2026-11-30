@@ -28,3 +28,19 @@ export async function queryOne<T extends QueryResultRow>(text: string, params: u
   const rows = await query<T>(text, params);
   return rows[0] ?? null;
 }
+
+// Runs several statements together: either all of them are saved, or (on any error) none are.
+export async function transaction<T>(work: (q: <R extends QueryResultRow>(text: string, params?: unknown[]) => Promise<R[]>) => Promise<T>) {
+  const client = await pool().connect();
+  try {
+    await client.query("BEGIN");
+    const result = await work(async <R extends QueryResultRow>(text: string, params: unknown[] = []) => (await client.query<R>(text, params)).rows);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}

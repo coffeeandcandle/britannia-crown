@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { requireStaff, familyNotesToTeam, getFamily, familyChildren, familySessions, listStaff, familyDocuments } from "../../../../lib/portal/dal";
+import { requireStaff, familyNotesToTeam, getFamily, familyChildren, familySessions, listStaff, familyDocuments, listFamilies } from "../../../../lib/portal/dal";
 import FamilyNotesCard from "../../FamilyNotesCard";
 import { TIMEZONES, tzLabel } from "../../../../lib/portal/time";
 import { siteOrigin } from "../../../../lib/portal/origin";
@@ -8,7 +8,7 @@ import { dailyEnabled } from "../../../../lib/portal/daily";
 import { SessionList, Flash } from "../../../components";
 import { PageHeader, Card, EmptyState, Checklist, Avatar, Pill, Field } from "../../../ui";
 import { SubmitButton, ConfirmSubmit, CopyButton } from "../../../client-ui";
-import { saveFamily, deleteFamily, addChild, removeChild, scheduleSession } from "../../actions";
+import { mergeFamily, saveFamily, deleteFamily, addChild, removeChild, scheduleSession } from "../../actions";
 import { uploadDocument, deleteDocument, setNeedsSignature } from "../../document-actions";
 import { recentActivity } from "../../../../lib/portal/audit";
 import ActivityList from "../../ActivityList";
@@ -251,6 +251,28 @@ export default async function AdminFamilyPage({
               <SubmitButton className="btn-secondary">Save changes</SubmitButton>
             </form>
           </details>
+
+          {staff.role === "admin" && (
+            <Card title="Merge into another family" description="For duplicate accounts. Everything on this family moves to the one you choose, then this one is removed.">
+              <form action={mergeFamily} className="pt-form">
+                <input type="hidden" name="from_id" value={family.id} />
+                <Field label="Account to keep" htmlFor="mg-into" hint="Lessons, children, notes, documents, orders, history and the login all move there.">
+                  <select id="mg-into" name="into_id" required defaultValue="">
+                    <option value="">Choose a family…</option>
+                    {(await listFamilies())
+                      .filter((f) => f.id !== family.id)
+                      .sort((a, b) => Number(b.name.split(" ").some((w) => family.name.toLowerCase().includes(w.toLowerCase()) && w.length > 3)) - Number(a.name.split(" ").some((w) => family.name.toLowerCase().includes(w.toLowerCase()) && w.length > 3)))
+                      .map((f) => <option key={f.id} value={f.id}>{f.name} ({f.email})</option>)}
+                  </select>
+                </Field>
+                <label className="onboarding-check">
+                  <input type="checkbox" name="confirm" required />
+                  <span>I understand {family.name} will be merged and removed. This can&apos;t be undone.</span>
+                </label>
+                <SubmitButton className="btn-secondary" pendingText="Merging…">Merge accounts</SubmitButton>
+              </form>
+            </Card>
+          )}
 
           {staff.role === "admin" && (
           <Card title="Delete family" description="This cannot be undone. Their children, lessons, lesson notes, requests and documents will be removed. Orders and CRM history will be kept but unlinked. Active subscriptions are not cancelled. Their Clerk sign-in account is not deleted; signing into the family portal again may create a new empty family record.">

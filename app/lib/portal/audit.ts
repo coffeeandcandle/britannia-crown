@@ -30,6 +30,7 @@ export const ACTIONS: Record<string, string> = {
   "note.add": "Wrote a session note",
   "note.delete": "Deleted a session note",
   "family.note": "Sent a note to the team",
+  "family.merge": "Merged two family accounts",
 };
 
 async function context() {

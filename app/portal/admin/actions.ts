@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { query, queryOne } from "../../lib/portal/db";
+import { query, queryOne, transaction } from "../../lib/portal/db";
 import { requireStaff, staffSession, canManage, type Role } from "../../lib/portal/dal";
 import { TIMEZONES, zonedToUtc } from "../../lib/portal/time";
 import { logActivity } from "../../lib/portal/audit";
@@ -325,4 +325,61 @@ export async function markFamilyNotesSeen(fd: FormData) {
   );
   revalidatePath("/portal", "layout");
   back(`/portal/admin/families/${familyId}#from-family`, { ok: "Marked as read. The family can see their note has been read." });
+}
+
+// Admin only. Merges a duplicate family into the one to keep: children, lessons, notes, documents,
+// lesson requests, notes to the team, orders and activity all move across, and the login, Stripe
+// customer, phone and consultant are kept where the main account has none. The duplicate is then
+// deleted. All in one transaction, so a failure changes nothing.
+export async function mergeFamily(fd: FormData) {
+  const { staff } = await requireStaff(["admin"]);
+  const fromId = int(fd, "from_id");
+  const intoId = int(fd, "into_id");
+  if (!fromId || !intoId || fromId === intoId) back(`/portal/admin/families/${fromId ?? ""}`, { error: "Choose the account to keep." });
+  if (fd.get("confirm") !== "on") back(`/portal/admin/families/${fromId}`, { error: "Tick the box to confirm the merge." });
+
+  const result = await transaction(async (q) => {
+    const [from] = await q<{ id: number; name: string; email: string; clerk_user_id: string | null; stripe_customer_id: string | null; phone: string | null; consultant_id: number | null }>(
+      "SELECT id, name, email, clerk_user_id, stripe_customer_id, phone, consultant_id FROM families WHERE id = $1 FOR UPDATE",
+      [fromId],
+    );
+    const [into] = await q<{ id: number; name: string; email: string }>("SELECT id, name, email FROM families WHERE id = $1 FOR UPDATE", [intoId]);
+    if (!from || !into) return null;
+
+    for (const table of ["children", "sessions", "lesson_requests", "documents", "family_notes", "orders", "activity_log"]) {
+      await q(`UPDATE ${table} SET family_id = $1 WHERE family_id = $2`, [intoId, fromId]);
+    }
+    // Contacts: keep one CRM record. Point the duplicate's contact at the main family; if both emails
+    // have a contact, move the duplicate's history onto the main one and remove the empty record.
+    await q("UPDATE contacts SET family_id = $1 WHERE family_id = $2", [intoId, fromId]);
+    if (from.email.toLowerCase() !== into.email.toLowerCase()) {
+      const [keep] = await q<{ id: number }>("SELECT id FROM contacts WHERE lower(email) = lower($1)", [into.email]);
+      const [dup] = await q<{ id: number }>("SELECT id FROM contacts WHERE lower(email) = lower($1)", [from.email]);
+      if (keep && dup) {
+        await q("UPDATE activities SET contact_id = $1 WHERE contact_id = $2", [keep.id, dup.id]);
+        await q("DELETE FROM contacts WHERE id = $1", [dup.id]);
+      }
+    }
+    // Free the duplicate's unique login and email, then copy what the main account is missing.
+    await q("UPDATE families SET clerk_user_id = NULL, email = $2 WHERE id = $1", [fromId, `merged-${fromId}@invalid.local`]);
+    await q(
+      `UPDATE families SET
+         clerk_user_id = COALESCE(clerk_user_id, $2),
+         stripe_customer_id = COALESCE(stripe_customer_id, $3),
+         phone = COALESCE(phone, $4),
+         consultant_id = COALESCE(consultant_id, $5)
+       WHERE id = $1`,
+      [intoId, from.clerk_user_id, from.stripe_customer_id, from.phone, from.consultant_id],
+    );
+    await q("DELETE FROM families WHERE id = $1", [fromId]);
+    return { from, into };
+  });
+  if (!result) back("/portal/admin/families", { error: "One of those families no longer exists." });
+
+  await logActivity({ kind: "staff", id: staff.id, name: staff.name, role: staff.role }, "family.merge", {
+    familyId: intoId,
+    detail: `Merged "${result.from.name}" (${result.from.email}) into "${result.into.name}" (${result.into.email})`,
+  });
+  revalidatePath("/portal", "layout");
+  back(`/portal/admin/families/${intoId}`, { ok: `Merged ${result.from.name} into ${result.into.name}. Everything is now on this account.` });
 }
