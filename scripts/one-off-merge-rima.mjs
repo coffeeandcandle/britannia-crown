@@ -26,12 +26,16 @@ try {
     console.log(`Rima merge: expected one "The Pushkina Family", found ${fams.length}. Nothing changed.`);
   } else {
     const fam = fams[0];
+    // Print every child on the family so the log shows exactly what is there.
+    const all = (await db.query("SELECT id, name, year_group FROM children WHERE family_id = $1 ORDER BY created_at, id", [fam.id])).rows;
+    console.log(`Rima merge: children on ${fam.name} (id ${fam.id}): ${all.map((c) => `#${c.id} "${c.name}"${c.year_group ? ` (${c.year_group})` : ""}`).join(", ") || "none"}`);
+    // Both records are Rima, however the name was typed ("Rima", "Rima Khalil", "rima khalil "...).
     const kids = (await db.query(
-      "SELECT id, name, year_group, created_at FROM children WHERE family_id = $1 AND lower(regexp_replace(trim(name), '\\s+', ' ', 'g')) = 'rima khalil' ORDER BY created_at, id",
+      "SELECT id, name, year_group, created_at FROM children WHERE family_id = $1 AND lower(name) LIKE '%rima%' ORDER BY created_at, id",
       [fam.id],
     )).rows;
     if (kids.length !== 2) {
-      console.log(`Rima merge: found ${kids.length} "Rima Khalil" record(s) on ${fam.name} (id ${fam.id}). Nothing changed.`);
+      console.log(`Rima merge: found ${kids.length} record(s) with "Rima" in the name on ${fam.name}. Nothing changed.`);
     } else {
       const [keep, dup] = kids;
       const before = { keep: await links(keep.id), dup: await links(dup.id) };
