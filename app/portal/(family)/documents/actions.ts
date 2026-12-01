@@ -66,11 +66,23 @@ export async function signDocument(fd: FormData) {
 
   await logActivity({ kind: "family", id: family.id, name: name }, "document.sign", { familyId: family.id, detail: doc.title });
   await alertTeam("Document signed", { Document: doc.title, "Signed by": name, Family: family.name, Email: family.email }, family.email);
+  // Admin always gets a signature confirmation of their own (set SIGNATURE_ALERT_EMAIL to change the address).
+  const when = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/London" }).format(signedAt);
+  try {
+    await sendEmail({
+      to: (process.env.SIGNATURE_ALERT_EMAIL ?? "admin@britanniacrown.com").split(",").map((e) => e.trim()).filter(Boolean),
+      subject: `Signed: "${doc.title}" by ${name} (${family.name}) | Britannia Crown`,
+      text: `${name} has signed "${doc.title}" for ${family.name} (${family.email}) on ${when} UK time.\n\nThe signed copy is on the family's page in the admin portal:\n${SITE_URL}/portal/admin/families/${family.id}#documents\n\nBritannia Crown portal`,
+      replyTo: family.email,
+    });
+  } catch (error) {
+    console.error("Signature alert to admin not sent (the signature is saved)", error);
+  }
   try {
     await sendEmail({
       to: [viewer.email],
       subject: "You signed a document | Britannia Crown",
-      text: `Hello ${name.split(" ")[0]},\n\nThis confirms you signed "${doc.title}" on ${new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/London" }).format(signedAt)}.\n\nYour signed copy is under Documents in your client portal:\n${SITE_URL}/portal/documents\n\nBritannia Crown`,
+      text: `Hello ${name.split(" ")[0]},\n\nThis confirms you signed "${doc.title}" on ${when}.\n\nYour signed copy is under Documents in your client portal:\n${SITE_URL}/portal/documents\n\nBritannia Crown`,
     });
   } catch (error) {
     console.error("Signing confirmation email not sent (the signature is saved)", error);
