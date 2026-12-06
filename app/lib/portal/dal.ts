@@ -809,3 +809,20 @@ export async function completeFinishedLessons() {
     console.error("Automatic lesson completion failed", error);
   }
 }
+
+// Documents an admin has uploaded for one team member.
+export type StaffDocumentRow = { id: number; staff_id: number; title: string; note: string | null; filename: string; size: number; created_at: Date; uploader: string | null };
+
+export const staffDocuments = (staffId: number) =>
+  query<StaffDocumentRow>(
+    `SELECT d.id, d.staff_id, d.title, d.note, d.filename, d.size, d.created_at, s.name AS uploader
+     FROM staff_documents d LEFT JOIN staff s ON s.id = d.uploaded_by WHERE d.staff_id = $1 ORDER BY d.created_at DESC`,
+    [staffId],
+  );
+
+// The file itself; the caller checks it is the owner or an admin asking.
+export const staffDocumentFile = (id: number) =>
+  queryOne<{ staff_id: number; filename: string; mime: string; data: Buffer }>(
+    "SELECT staff_id, filename, mime, data FROM staff_documents WHERE id = $1",
+    [id],
+  );

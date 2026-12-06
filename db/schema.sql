@@ -297,3 +297,19 @@ ALTER TABLE sessions ADD COLUMN IF NOT EXISTS cancelled_at timestamptz;
 -- Admins always see every note. Notes written before this choice existed stay visible to the whole team.
 ALTER TABLE family_notes ADD COLUMN IF NOT EXISTS recipient_kind text NOT NULL DEFAULT 'everyone' CHECK (recipient_kind IN ('everyone', 'staff', 'admin'));
 ALTER TABLE family_notes ADD COLUMN IF NOT EXISTS recipient_id integer REFERENCES staff(id) ON DELETE SET NULL;
+
+-- Documents an admin uploads for a team member (contracts, policies, DBS paperwork, guides).
+-- Only that team member and admins can open them.
+CREATE TABLE IF NOT EXISTS staff_documents (
+  id          serial PRIMARY KEY,
+  staff_id    integer NOT NULL REFERENCES staff(id) ON DELETE CASCADE,
+  title       text NOT NULL,
+  note        text,
+  filename    text NOT NULL,
+  mime        text NOT NULL,
+  size        integer NOT NULL,
+  data        bytea NOT NULL,
+  uploaded_by integer REFERENCES staff(id) ON DELETE SET NULL,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS staff_documents_staff ON staff_documents (staff_id, created_at DESC);

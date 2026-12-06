@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  requireStaff, getTeamMember, listStaff, staffCalendar, familiesOfConsultant, familiesOfTutor, unassignedFamilies, unassignedSessions, type SessionRow,
+  requireStaff, getTeamMember, listStaff, staffCalendar, familiesOfConsultant, familiesOfTutor, unassignedFamilies, unassignedSessions, staffDocuments, type SessionRow,
 } from "../../../../lib/portal/dal";
 import { addDaysKey, dayKeyOf, mondayOfKey, toLocalInput, zonedToUtc, dateTile, sessionWhen } from "../../../../lib/portal/time";
 import { Flash } from "../../../components";
 import { PageHeader, Card, EmptyState, Avatar, Pill, StatGrid, Stat, Field } from "../../../ui";
-import { SubmitButton } from "../../../client-ui";
+import { SubmitButton, ConfirmSubmit } from "../../../client-ui";
+import { uploadStaffDocument, deleteStaffDocument } from "../../staff-document-actions";
 import { assignFamilyToConsultant, assignSessionToStaff, amendSession } from "../../team-actions";
 
 const TZ = "Europe/London";
@@ -34,12 +35,13 @@ export default async function TeamProfilePage({ params, searchParams }: Props) {
   const to = zonedToUtc(`${addDaysKey(weekKey, 7)}T00:00`, TZ)!;
   const isConsultant = person.role !== "tutor";
 
-  const [week, team, families, freeFamilies, freeSessions] = await Promise.all([
+  const [week, team, families, freeFamilies, freeSessions, documents] = await Promise.all([
     staffCalendar(person.id, from, to),
     listStaff(),
     isConsultant ? familiesOfConsultant(person.id) : familiesOfTutor(person.id),
     isConsultant ? unassignedFamilies() : Promise.resolve([]),
     unassignedSessions(),
+    staffDocuments(person.id),
   ]);
   const active = team.filter((s) => s.active);
   const here = `/portal/admin/team/${person.id}${weekKey === mondayOfKey(today) ? "" : `?week=${weekKey}`}`;
@@ -186,6 +188,40 @@ export default async function TeamProfilePage({ params, searchParams }: Props) {
         </div>
 
         <aside className="pt-side">
+          <Card id="documents" title="Documents" description={`Only ${person.name.split(" ")[0]} and admins can open these. ${person.name.split(" ")[0]} finds them under My documents. Files up to 4 MB.`}>
+            {documents.length > 0 && (
+              <ul className="ui-rows">
+                {documents.map((d) => (
+                  <li key={d.id}>
+                    <div className="ui-row-link">
+                      <span className="ui-row-main">
+                        <strong><a href={`/portal/admin/my-documents/${d.id}/file`} target="_blank" rel="noopener noreferrer">{d.title}</a></strong>
+                        <span>{d.filename}</span>
+                      </span>
+                      <form action={deleteStaffDocument}>
+                        <input type="hidden" name="id" value={d.id} />
+                        <ConfirmSubmit message={`Delete ${d.title}? ${person.name.split(" ")[0]} will no longer be able to open it.`}>Delete</ConfirmSubmit>
+                      </form>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form action={uploadStaffDocument} className="pt-form">
+              <input type="hidden" name="staff_id" value={person.id} />
+              <Field label="File" htmlFor="sdoc-file" hint="PDF, Word, Excel, PowerPoint, images or text.">
+                <input id="sdoc-file" name="file" type="file" required accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.rtf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp" />
+              </Field>
+              <Field label="Name they see" htmlFor="sdoc-title">
+                <input id="sdoc-title" name="title" placeholder="e.g. Tutor agreement" />
+              </Field>
+              <Field label="Short note (optional)" htmlFor="sdoc-note">
+                <input id="sdoc-note" name="note" />
+              </Field>
+              <label className="onboarding-check"><input type="checkbox" name="notify" defaultChecked /> <span>Email {person.name.split(" ")[0]} that it is ready</span></label>
+              <SubmitButton pendingText="Uploading…">Upload document</SubmitButton>
+            </form>
+          </Card>
           <Card title={isConsultant ? `${person.name.split(" ")[0]}'s families` : "Families they teach"}>
             {families.length === 0 ? (
               <EmptyState title="None yet">{isConsultant ? "Assign families from the list on the left." : "Families appear once they have a lesson."}</EmptyState>

@@ -7,40 +7,11 @@ import { requireStaff } from "../../lib/portal/dal";
 import { sendEmail } from "../../lib/email";
 import { SITE_URL } from "../../lib/site";
 import { logActivity } from "../../lib/portal/audit";
+import { MAX_BYTES, TYPES, looksRight } from "../../lib/portal/files";
 
 // Admins and consultants upload documents for a family; only that family (and the team) can open them.
-const MAX_BYTES = 4 * 1024 * 1024; // Vercel limits a request to about 4.5 MB.
-const TYPES: Record<string, string> = {
-  pdf: "application/pdf",
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  webp: "image/webp",
-  txt: "text/plain",
-  csv: "text/csv",
-  rtf: "application/rtf",
-  doc: "application/msword",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  xls: "application/vnd.ms-excel",
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  ppt: "application/vnd.ms-powerpoint",
-  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  odt: "application/vnd.oasis.opendocument.text",
-  ods: "application/vnd.oasis.opendocument.spreadsheet",
-  odp: "application/vnd.oasis.opendocument.presentation",
-};
-
 function back(familyId: number, msg: { ok?: string; error?: string }): never {
   redirect(`/portal/admin/families/${familyId}?${new URLSearchParams(msg as Record<string, string>).toString()}#documents`);
-}
-
-// A quick check that the bytes match the extension for the common types.
-function looksRight(ext: string, b: Buffer) {
-  if (ext === "pdf") return b.subarray(0, 4).toString() === "%PDF";
-  if (ext === "png") return b.subarray(1, 4).toString() === "PNG";
-  if (ext === "jpg" || ext === "jpeg") return b[0] === 0xff && b[1] === 0xd8;
-  return true;
 }
 
 export async function uploadDocument(fd: FormData) {

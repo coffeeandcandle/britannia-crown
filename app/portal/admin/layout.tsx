@@ -35,6 +35,7 @@ async function StaffFrame({ children }: { children: React.ReactNode }) {
         ...(isAdmin ? [{ href: "/portal/admin/requests", label: count("Lesson requests to approve", pendingRequests), hint: "Families asking for a lesson", icon: "plus" as const }] : []),
         ...(manager ? [{ href: "/portal/admin/consultations", label: "Free consultation bookings", hint: "Calls booked from the website", icon: "calendar" as const }] : []),
         { href: "/portal/admin/availability", label: "My available times", hint: "When you can teach or take calls", icon: "calendar" },
+        { href: "/portal/admin/my-documents", label: "My documents", hint: "Files the admin team shared with you", icon: "notes" },
       ],
     },
     ...(manager
