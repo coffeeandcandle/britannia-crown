@@ -274,7 +274,8 @@ export async function saveStaff(fd: FormData) {
   if (id) {
     const active = fd.get("active") === "on";
     if (id === me.id && (!active || role !== "admin")) back("/portal/admin/staff", { error: "You can't remove your own admin access." });
-    await query("UPDATE staff SET role = $1, active = $2 WHERE id = $3", [role, active, id]);
+    const newName = str(fd, "name", 120).replace(/\s+/g, " ").trim();
+    await query("UPDATE staff SET role = $1, active = $2, name = COALESCE(NULLIF($4, ''), name) WHERE id = $3", [role, active, id, newName.length >= 2 ? newName : ""]);
     revalidatePath("/portal/admin", "layout");
     back("/portal/admin/staff", { ok: "Team member updated." });
   }

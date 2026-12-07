@@ -28,7 +28,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
 
       <div className="pt-grid">
         <div className="pt-main">
-          <Card title={`Team (${team.filter((s) => s.active).length} active)`} description="Change a role or turn off access, then save that row.">
+          <Card title={`Team (${team.filter((s) => s.active).length} active)`} description="Change a name or role, or turn off access, then press Save on that row. To fix a name, click it, type their full name and Save.">
             <ul className="ui-rows">
               {team.map((s) => (
                 <li key={s.id} className={s.active ? undefined : "is-inactive"}>
@@ -36,7 +36,9 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                     <input type="hidden" name="id" value={s.id} />
                     <Avatar name={s.name} />
                     <span className="ui-row-main">
-                      <strong>{s.name}{s.id === me.id && " (you)"}</strong>
+                      <label className="sr-only" htmlFor={`name-${s.id}`}>Name for {s.email}</label>
+                      <input id={`name-${s.id}`} name="name" defaultValue={s.name} required minLength={2} maxLength={120} autoComplete="off" className="ui-name-input" title="Type their full name, then Save" />
+                      {s.id === me.id && <span>(you)</span>}
                       <span>{s.email}</span>
                     </span>
                     <label className="sr-only" htmlFor={`role-${s.id}`}>Role for {s.name}</label>
