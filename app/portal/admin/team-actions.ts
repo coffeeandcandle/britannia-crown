@@ -73,3 +73,16 @@ export async function amendSession(fd: FormData) {
   revalidatePath("/portal", "layout");
   back(path, { ok: "Lesson updated." });
 }
+
+// Admins correct a team member's display name (sign-ups often arrive named after their email address).
+export async function renameStaff(fd: FormData) {
+  await requireStaff(["admin"]);
+  const path = returnTo(fd);
+  const id = num(fd, "staff_id");
+  const name = String(fd.get("name") ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+  if (!id) back(path, { error: "That team member wasn't found." });
+  if (name.length < 2) back(path, { error: "Please enter their full name." });
+  await query("UPDATE staff SET name = $1 WHERE id = $2", [name, id]);
+  revalidatePath("/portal", "layout");
+  back(path, { ok: `Name changed to ${name}.` });
+}

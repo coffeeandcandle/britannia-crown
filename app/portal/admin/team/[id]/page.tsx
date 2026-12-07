@@ -8,7 +8,7 @@ import { Flash } from "../../../components";
 import { PageHeader, Card, EmptyState, Avatar, Pill, StatGrid, Stat, Field } from "../../../ui";
 import { SubmitButton, ConfirmSubmit } from "../../../client-ui";
 import { uploadStaffDocument, deleteStaffDocument } from "../../staff-document-actions";
-import { assignFamilyToConsultant, assignSessionToStaff, amendSession } from "../../team-actions";
+import { assignFamilyToConsultant, assignSessionToStaff, amendSession, renameStaff } from "../../team-actions";
 
 const TZ = "Europe/London";
 const roleName = { admin: "Admin", consultant: "Consultant", tutor: "Tutor" } as const;
@@ -188,6 +188,16 @@ export default async function TeamProfilePage({ params, searchParams }: Props) {
         </div>
 
         <aside className="pt-side">
+          <Card id="name" title="Name" description="How this person appears to families and the team, for example on lessons and notes.">
+            <form action={renameStaff} className="pt-form">
+              <input type="hidden" name="staff_id" value={person.id} />
+              <input type="hidden" name="return" value={`/portal/admin/team/${person.id}`} />
+              <Field label="Full name" htmlFor="staff-name">
+                <input id="staff-name" name="name" defaultValue={person.name} required minLength={2} maxLength={120} autoComplete="off" />
+              </Field>
+              <SubmitButton pendingText="Saving…">Save name</SubmitButton>
+            </form>
+          </Card>
           <Card id="documents" title="Documents" description={`Only ${person.name.split(" ")[0]} and admins can open these. ${person.name.split(" ")[0]} finds them under My documents. Files up to 4 MB.`}>
             {documents.length > 0 && (
               <ul className="ui-rows">
