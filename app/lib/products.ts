@@ -43,7 +43,7 @@ export const products: Product[] = [
   {
     id: "level-assessment",
     name: "Level assessment",
-    description: "A one-to-one online assessment with a specialist tutor to find exactly where your child is in a subject, followed by a written report with their working level, gaps and a recommended plan.",
+    description: "A one-to-one online assessment with a specialist tutor that shows exactly where your child is. Use it to check their level against the UK curriculum, place an international student joining a UK or British school, or see how ready they are for grammar school entry (11+). Followed by a written report with their working level, gaps and a recommended plan.",
     amount: 150,
     currency: "gbp",
     mode: "payment",
