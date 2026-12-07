@@ -103,7 +103,7 @@ export default function PricingPage() {
 
       <nav className="shop-jump uk-wrap" aria-label="On this page">
         <a href="#consultation">Strategy session (£150)</a>
-        <a href="#consultations">Free call &amp; trial lesson</a>
+        <a href="#consultations">Free call, trial lesson &amp; level assessment</a>
         <a href="#membership">Tutoring membership</a>
         <a href="#advocacy">School advocacy</a>
         <a href="#tailored">Consultancy</a>
@@ -115,7 +115,7 @@ export default function PricingPage() {
       <section className="uk-section cream" id="consultations">
         <div className="uk-wrap">
           <div className="uk-head">
-            <h2 className="uk-h2">Consultations and trial lessons</h2>
+            <h2 className="uk-h2">Consultations, trial lessons and level assessments</h2>
             <p className="uk-lead">Not sure what you need? Most families start with a free call.</p>
           </div>
           <div className="shop-grid">

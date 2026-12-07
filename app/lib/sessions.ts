@@ -54,6 +54,17 @@ export const sessionTypes: SessionType[] = [
     calendlyUrl: null,
     service: "Tutoring",
   },
+  {
+    id: "level-assessment",
+    name: "Level assessment",
+    minutes: 60,
+    price: getProduct("level-assessment")?.amount ?? null,
+    productId: "level-assessment",
+    summary: "A one-off assessment that shows exactly where your child is in a subject, what they're missing and what to do next.",
+    includes: ["A one-to-one online assessment with a specialist tutor", "Their working level against the curriculum and their year group", "A written report with gaps, strengths and a recommended plan"],
+    calendlyUrl: null,
+    service: "Tutoring",
+  },
 ];
 
 // The session a product belongs to (used after payment to offer the booking link).

@@ -15,6 +15,7 @@ const STEP_MIN = 30;
 export const BOOKABLE: Record<string, { title: string; minutes: number; roles: Role[] }> = {
   "strategy-session": { title: "Strategy session", minutes: 60, roles: ["consultant", "admin"] },
   "trial-lesson": { title: "Trial tutoring lesson", minutes: 45, roles: ["tutor"] },
+  "level-assessment": { title: "Level assessment", minutes: 60, roles: ["tutor", "consultant", "admin"] },
   // Booked from a monthly plan's hours, not bought one by one.
   "member-lesson": { title: "Tutoring lesson", minutes: 60, roles: ["tutor"] },
 };

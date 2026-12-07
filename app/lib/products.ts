@@ -41,6 +41,16 @@ export const products: Product[] = [
     service: "Tutoring",
   },
   {
+    id: "level-assessment",
+    name: "Level assessment",
+    description: "A one-to-one online assessment with a specialist tutor to find exactly where your child is in a subject, followed by a written report with their working level, gaps and a recommended plan.",
+    amount: 150,
+    currency: "gbp",
+    mode: "payment",
+    unit: "one-time",
+    service: "Tutoring",
+  },
+  {
     id: "uae-nursery-search",
     name: "Nursery Search & Placement (Dubai)",
     description: "Research, shortlisting, visit coordination and application support for an EYFS nursery place.",
@@ -164,7 +174,7 @@ export const products: Product[] = [
 ];
 
 // Sold pay first: they go straight to Stripe, and the family fills in the details right afterwards in the portal.
-export const PAY_FIRST = new Set(["strategy-session", "trial-lesson"]);
+export const PAY_FIRST = new Set(["strategy-session", "trial-lesson", "level-assessment"]);
 
 export const getProduct = (id: string) => products.find((p) => p.id === id);
 
