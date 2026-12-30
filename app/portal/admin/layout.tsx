@@ -62,6 +62,7 @@ async function StaffFrame({ children }: { children: React.ReactNode }) {
               { href: "/portal/admin/applications", label: count("Team sign-ups to approve", pendingApplicants), hint: "New tutors and consultants", icon: "plus" as const },
               { href: "/portal/admin/tutors", label: "Tutors", hint: "Their lessons and calendars", icon: "team" as const },
               { href: "/portal/admin/consultants", label: "Consultants", hint: "Their families and calendars", icon: "team" as const },
+              { href: "/portal/admin/timesheets", label: "Timesheets and pay", hint: "What each tutor is owed and when", icon: "card" as const },
               { href: "/portal/admin/staff", label: "Roles and access", hint: "Add people, change roles", icon: "team" as const },
               { href: "/portal/admin/activity", label: "Activity log", hint: "Everything everyone did, with times", icon: "notes" as const },
             ],

@@ -313,3 +313,17 @@ CREATE TABLE IF NOT EXISTS staff_documents (
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS staff_documents_staff ON staff_documents (staff_id, created_at DESC);
+
+-- Tutor timesheets. A position is one tutor teaching one student (a family, or one child in it) at an hourly rate.
+-- Pay runs in 28-day cycles from the start date: each cycle's completed lessons are paid on the day it ends.
+CREATE TABLE IF NOT EXISTS tutor_positions (
+  id          serial PRIMARY KEY,
+  staff_id    integer NOT NULL REFERENCES staff(id) ON DELETE CASCADE,
+  family_id   integer NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  child_id    integer REFERENCES children(id) ON DELETE SET NULL,
+  start_date  date NOT NULL,
+  hourly_rate numeric(8,2) NOT NULL CHECK (hourly_rate >= 0),
+  ended_on    date,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS tutor_positions_staff ON tutor_positions (staff_id);
